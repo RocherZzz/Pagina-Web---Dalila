@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neuro-Tabú | Panel del Moderador · UTPL</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter (con fallback seguro a sistema) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            petrol: {
+              DEFAULT: '#0F2A38',
+              light: '#133B4D',
+              soft: '#1B4E65',
+            },
+            cream: '#FAF7F0',
+            coral: {
+              DEFAULT: '#E65A5A',
+              dark: '#C94444',
+            },
+            emeraldCustom: {
+              DEFAULT: '#10B981',
+              dark: '#059669',
+            },
+            amberCustom: {
+              DEFAULT: '#D97706',
+              light: '#FEF3C7',
+              border: '#F59E0B',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Transiciones suaves entre pantallas */
+    .screen {
+      display: none;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.28s ease, transform 0.28s ease;
+    }
+    .screen.active {
+      display: flex;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Animación para modales */
+    .modal-backdrop {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .modal-panel {
+      transform: scale(0.95) translateY(8px);
+      transition: transform 0.22s ease;
+    }
+    .modal-backdrop.open .modal-panel {
+      transform: scale(1) translateY(0);
+    }
+
+    /* Pulso sutil cuando el cronómetro tiene poco tiempo */
+    @keyframes softPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+    }
+    .timer-warning {
+      animation: softPulse 1s infinite ease-in-out;
+    }
+
+    /* Números tabulares para que el reloj no salte */
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-petrol text-slate-900 font-sans min-h-screen flex flex-col selection:bg-emeraldCustom/20 selection:text-petrol">
+
+  <!-- Barra superior persistente (oculta en Portada para mayor limpieza) -->
+  <header id="top-bar" class="hidden w-full bg-petrol-light/95 border-b border-white/10 backdrop-blur-sm sticky top-0 z-30">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
+      <button
+        id="btn-back"
+        type="button"
+        class="inline-flex items-center gap-1.5 text-sm font-medium text-cream/90 hover:text-white px-2.5 py-1.5 rounded-lg hover:bg-white/10 transition-colors cursor-pointer"
+        aria-label="Volver a la pantalla anterior"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+        </svg>
+        <span id="back-label">Inicio</span>
+      </button>
+
+      <div class="flex items-center gap-2">
+        <span class="font-extrabold tracking-tight text-white text-base">Neuro-Tabú</span>
+        <span class="hidden sm:inline-block text-xs font-medium text-cream/70 border-l border-white/20 pl-2">UTPL</span>
+      </div>
+
+      <button
+        type="button"
+        onclick="goToScreen(1, true)"
+        class="text-xs sm:text-sm font-medium text-cream/80 hover:text-white px-2.5 py-1.5 rounded-lg hover:bg-white/10 transition-colors cursor-pointer"
+      >
+        Reiniciar
+      </button>
+    </div>
+  </header>
+
+  <!-- Contenedor principal -->
+  <main class="flex-1 flex flex-col items-center justify-center w-full px-4 py-6 sm:py-10">
+
+    <!-- ======================================================
+         PANTALLA 1: INICIO (PORTADA)
+         ====================================================== -->
+    <section
+      id="screen-1"
+      class="screen active flex-col items-center justify-center text-center w-full max-w-2xl mx-auto"
+      aria-label="Portada de Neuro-Tabú"
+    >
+      <div class="w-full bg-cream rounded-3xl shadow-2xl border border-white/20 px-6 py-12 sm:px-12 sm:py-16">
+        <!-- Badge académico -->
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-petrol/10 text-petrol text-xs sm:text-sm font-semibold tracking-wide uppercase mb-6">
+          <span class="w-2 h-2 rounded-full bg-emeraldCustom"></span>
+          Panel del Moderador · UTPL
+        </div>
+
+        <!-- Título principal -->
+        <h1 class="text-4xl sm:text-6xl font-extrabold text-petrol tracking-tight leading-tight">
+          Neuro-Tabú
+        </h1>
+
+        <!-- Eslogan -->
+        <p class="mt-4 text-lg sm:text-2xl font-medium text-slate-700 max-w-lg mx-auto leading-relaxed">
+          Piensa, argumenta y aprende <span class="text-petrol font-bold underline decoration-emeraldCustom decoration-4 underline-offset-4">sin IA</span>
+        </p>
+
+        <!-- Descripción breve -->
+        <p class="mt-5 text-sm sm:text-base text-slate-500 max-w-md mx-auto">
+          Dinámica gamificada para el aula de Emprendimiento. Dos etapas, argumentos en papel y razonamiento propio.
+        </p>
+
+        <!-- CTA principal -->
+        <div class="mt-10">
+          <button
+            type="button"
+            onclick="goToScreen(2)"
+            class="w-full sm:w-auto min-w-[220px] inline-flex items-center justify-center gap-2.5 bg-petrol hover:bg-petrol-light active:scale-[0.98] text-white font-bold text-lg px-8 py-4 rounded-2xl shadow-lg shadow-petrol/25 transition-all cursor-pointer"
+          >
+            EMPEZAR
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================
+         PANTALLA 2: REGLAS DEL JUEGO
+         ====================================================== -->
+    <section
+      id="screen-2"
+      class="screen flex-col w-full max-w-3xl mx-auto"
+      aria-label="Reglas del Juego"
+    >
+      <div class="w-full bg-cream rounded-3xl shadow-2xl border border-white/20 p-6 sm:p-10">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-6">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-petrol-soft">Instrucciones</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-petrol mt-0.5">Reglas del Juego</h2>
+          </div>
+          <span class="inline-flex items-center gap-1.5 self-start sm:self-auto px-3 py-1 rounded-full bg-amberCustom-light border border-amberCustom-border/40 text-amberCustom text-xs font-bold">
+            2 etapas · 3 min c/u
+          </span>
+        </div>
+
+        <!-- Recordatorio destacado -->
+        <div class="bg-white border-l-4 border-petrol rounded-2xl p-4 sm:p-5 shadow-sm mb-6 flex items-start gap-3.5">
+          <div class="shrink-0 w-9 h-9 rounded-xl bg-petrol/10 text-petrol flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 20h9M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="font-bold text-petrol text-sm sm:text-base">Obligatorio: Argumentar en papel (sin IA)</h3>
+            <p class="text-slate-600 text-sm mt-1 leading-relaxed">
+              Los estudiantes deben debatir en equipo o de forma individual, escribir sus argumentos en una hoja de papel y entregarla al docente antes de que finalice el tiempo.
+            </p>
+          </div>
+        </div>
+
+        <!-- Tabla de calificaciones -->
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+          <div class="bg-petrol text-white px-4 py-3 text-xs sm:text-sm font-bold uppercase tracking-wider">
+            Tabla de Calificaciones
+          </div>
+          <div class="divide-y divide-slate-100">
+            <!-- Fila Etapa 1 -->
+            <div class="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <span class="inline-block px-2.5 py-0.5 rounded-md bg-petrol/10 text-petrol text-xs font-bold mr-2">ETAPA 1</span>
+                <span class="font-bold text-slate-900">Explicación (3 min)</span>
+                <p class="text-xs sm:text-sm text-slate-500 mt-1">Se lee una explicación corta sin decir el título del tema.</p>
+              </div>
+              <div class="shrink-0 bg-emeraldCustom/10 text-emeraldCustom-dark border border-emeraldCustom/25 px-3.5 py-2 rounded-xl font-extrabold text-sm sm:text-base text-center">
+                10/10 + 3 pts extra
+                <span class="block text-[11px] font-medium text-emeraldCustom-dark/80">aplicables a nota baja</span>
+              </div>
+            </div>
+
+            <!-- Fila Etapa 2 -->
+            <div class="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <span class="inline-block px-2.5 py-0.5 rounded-md bg-petrol/10 text-petrol text-xs font-bold mr-2">ETAPA 2</span>
+                <span class="font-bold text-slate-900">Palabras Clave (3 min)</span>
+                <p class="text-xs sm:text-sm text-slate-500 mt-1">Si no acertaron, se muestran 5 palabras clave como pista.</p>
+              </div>
+              <div class="shrink-0 bg-emeraldCustom/10 text-emeraldCustom-dark border border-emeraldCustom/25 px-3.5 py-2 rounded-xl font-extrabold text-sm sm:text-base text-center">
+                10/10
+              </div>
+            </div>
+
+            <!-- Fila Sin aciertos -->
+            <div class="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-coral/5">
+              <div>
+                <span class="inline-block px-2.5 py-0.5 rounded-md bg-coral/15 text-coral-dark text-xs font-bold mr-2">CIERRE</span>
+                <span class="font-bold text-slate-900">Sin aciertos</span>
+                <p class="text-xs sm:text-sm text-slate-600 mt-1">
+                  El tema <strong>no se revela automáticamente</strong>. Primero se recogen las hojas, se leen en voz alta y se califica el razonamiento.
+                </p>
+              </div>
+              <div class="shrink-0 bg-white border border-coral/30 text-coral-dark px-3.5 py-2 rounded-xl font-bold text-xs sm:text-sm text-center">
+                Revisión de hojas
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Botón de acción -->
+        <div class="mt-8 flex justify-end">
+          <button
+            type="button"
+            onclick="goToScreen(3)"
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-petrol hover:bg-petrol-light active:scale-[0.98] text-white font-bold text-base sm:text-lg px-8 py-4 rounded-2xl shadow-lg shadow-petrol/20 transition-all cursor-pointer"
+          >
+            IR A ETAPA 1
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================
+         PANTALLA 3: ETAPA 1 (EXPLICACIÓN)
+         ====================================================== -->
+    <section
+      id="screen-3"
+      class="screen flex-col w-full max-w-3xl mx-auto"
+      aria-label="Etapa 1: Explicación"
+    >
+      <div class="w-full bg-cream rounded-3xl shadow-2xl border border-white/20 p-6 sm:p-10">
+        <!-- Encabezado y Cronómetro -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
+          <div>
+            <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-petrol text-white text-xs sm:text-sm font-extrabold tracking-wider uppercase">
+              ETAPA 1
+            </span>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-petrol mt-2">Explicación</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Premio: 10/10 + 3 pts extra</p>
+          </div>
+
+          <!-- Widget Cronómetro Etapa 1 -->
+          <div class="flex flex-col items-center sm:items-end gap-2">
+            <div
+              id="timer-display-1"
+              class="tabular-nums text-4xl sm:text-5xl font-extrabold tracking-tight text-petrol bg-white border-2 border-petrol/15 px-5 py-2 rounded-2xl shadow-sm transition-colors"
+            >
+              03:00
+            </div>
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                id="timer-start-1"
+                onclick="startTimer(1)"
+                class="px-3.5 py-1.5 rounded-xl bg-petrol hover:bg-petrol-light text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+              >
+                Iniciar
+              </button>
+              <button
+                type="button"
+                id="timer-pause-1"
+                onclick="pauseTimer(1)"
+                class="px-3.5 py-1.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+              >
+                Pausar
+              </button>
+              <button
+                type="button"
+                onclick="resetTimer(1)"
+                class="px-3.5 py-1.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+              >
+                Reiniciar
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tarjeta de lectura (Explicación sin el título) -->
+        <div class="mt-6 bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm">
+          <p class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">
+            Lectura en voz alta
+          </p>
+          <p
+            id="stage1-explanation"
+            class="text-lg sm:text-2xl font-medium text-slate-800 leading-relaxed sm:leading-loose"
+          ></p>
+        </div>
+
+        <!-- Botón discreto (?) para revelar tema -->
+        <div class="mt-5 flex flex-col items-center">
+          <button
+            type="button"
+            onclick="openRevealModal()"
+            class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-amberCustom-light border border-amberCustom-border/50 text-amberCustom hover:bg-amberCustom/15 text-sm font-bold transition-colors cursor-pointer"
+            title="Revelar tema oculto"
+            aria-label="Revelar tema oculto"
+          >
+            <span class="w-6 h-6 rounded-full bg-amberCustom text-white flex items-center justify-center text-sm font-extrabold">?</span>
+            <span>Revelar tema</span>
+          </button>
+        </div>
+
+        <!-- Controles inferiores del moderador -->
+        <div class="mt-8 pt-6 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <button
+            type="button"
+            onclick="openStage1FailModal()"
+            class="w-full py-4 px-6 rounded-2xl bg-coral hover:bg-coral-dark active:scale-[0.98] text-white font-bold text-base sm:text-lg shadow-lg shadow-coral/25 transition-all cursor-pointer"
+          >
+            No adivinaron
+          </button>
+          <button
+            type="button"
+            onclick="openStage1WinModal()"
+            class="w-full py-4 px-6 rounded-2xl bg-emeraldCustom hover:bg-emeraldCustom-dark active:scale-[0.98] text-white font-bold text-base sm:text-lg shadow-lg shadow-emeraldCustom/25 transition-all cursor-pointer"
+          >
+            ¡Adivinaron!
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================
+         PANTALLA 4: ETAPA 2 (PALABRAS CLAVE)
+         ====================================================== -->
+    <section
+      id="screen-4"
+      class="screen flex-col w-full max-w-3xl mx-auto"
+      aria-label="Etapa 2: Palabras Clave"
+    >
+      <div class="w-full bg-cream rounded-3xl shadow-2xl border border-white/20 p-6 sm:p-10">
+        <!-- Encabezado y Cronómetro -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
+          <div>
+            <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-petrol text-white text-xs sm:text-sm font-extrabold tracking-wider uppercase">
+              ETAPA 2
+            </span>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-petrol mt-2">Palabras Clave</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Premio: 10/10</p>
+          </div>
+
+          <!-- Widget Cronómetro Etapa 2 -->
+          <div class="flex flex-col items-center sm:items-end gap-2">
+            <div
+              id="timer-display-2"
+              class="tabular-nums text-4xl sm:text-5xl font-extrabold tracking-tight text-petrol bg-white border-2 border-petrol/15 px-5 py-2 rounded-2xl shadow-sm transition-colors"
+            >
+              03:00
+            </div>
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                id="timer-start-2"
+                onclick="startTimer(2)"
+                class="px-3.5 py-1.5 rounded-xl bg-petrol hover:bg-petrol-light text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+              >
+                Iniciar
+              </button>
+              <button
+                type="button"
+                id="timer-pause-2"
+                onclick="pauseTimer(2)"
+                class="px-3.5 py-1.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+              >
+                Pausar
+              </button>
+              <button
+                type="button"
+                onclick="resetTimer(2)"
+                class="px-3.5 py-1.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+              >
+                Reiniciar
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Palabras Clave -->
+        <div class="mt-6 bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm text-center">
+          <p class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-5">
+            Pistas para guiar la argumentación
+          </p>
+          <div
+            id="stage2-keywords"
+            class="flex flex-wrap items-center justify-center gap-3 sm:gap-4"
+          ></div>
+        </div>
+
+        <!-- Botón discreto (?) para revelar tema -->
+        <div class="mt-5 flex flex-col items-center">
+          <button
+            type="button"
+            onclick="openRevealModal()"
+            class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-amberCustom-light border border-amberCustom-border/50 text-amberCustom hover:bg-amberCustom/15 text-sm font-bold transition-colors cursor-pointer"
+            title="Revelar tema oculto"
+            aria-label="Revelar tema oculto"
+          >
+            <span class="w-6 h-6 rounded-full bg-amberCustom text-white flex items-center justify-center text-sm font-extrabold">?</span>
+            <span>Revelar tema</span>
+          </button>
+          <p class="mt-2 text-xs text-slate-500 text-center">
+            Recoge las hojas y califica antes de presionar <strong>?</strong>
+          </p>
+        </div>
+
+        <!-- Controles inferiores del moderador -->
+        <div class="mt-8 pt-6 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <button
+            type="button"
+            onclick="openStage2FailModal()"
+            class="w-full py-4 px-6 rounded-2xl bg-coral hover:bg-coral-dark active:scale-[0.98] text-white font-bold text-base sm:text-lg shadow-lg shadow-coral/25 transition-all cursor-pointer"
+          >
+            No adivinaron
+          </button>
+          <button
+            type="button"
+            onclick="openStage2WinModal()"
+            class="w-full py-4 px-6 rounded-2xl bg-emeraldCustom hover:bg-emeraldCustom-dark active:scale-[0.98] text-white font-bold text-base sm:text-lg shadow-lg shadow-emeraldCustom/25 transition-all cursor-pointer"
+          >
+            ¡Adivinaron!
+          </button>
+        </div>
+
+        <!-- Enlace para volver al inicio -->
+        <div class="mt-6 text-center">
+          <button
+            type="button"
+            onclick="goToScreen(1, true)"
+            class="text-sm font-medium text-slate-500 hover:text-petrol underline underline-offset-4 transition-colors cursor-pointer"
+          >
+            Reiniciar juego / Volver al inicio
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ======================================================
+       MODAL REUTILIZABLE
+       ====================================================== -->
+  <div
+    id="modal-backdrop"
+    class="modal-backdrop fixed inset-0 z-50 bg-petrol/75 backdrop-blur-sm flex items-center justify-center p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-title"
+    onclick="handleBackdropClick(event)"
+  >
+    <div class="modal-panel bg-white rounded-3xl shadow-2xl w-full max-w-md p-6 sm:p-8 text-center relative">
+      <!-- Botón cerrar -->
+      <button
+        type="button"
+        onclick="closeModal()"
+        aria-label="Cerrar ventana"
+        class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition-colors cursor-pointer"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+
+      <!-- Icono dinámico -->
+      <div id="modal-icon" class="w-14 h-14 mx-auto rounded-2xl flex items-center justify-center mb-4"></div>
+
+      <!-- Título -->
+      <h3 id="modal-title" class="text-xl sm:text-2xl font-extrabold text-petrol"></h3>
+
+      <!-- Contenido / Mensaje -->
+      <div id="modal-body" class="mt-3 text-slate-700 text-base leading-relaxed"></div>
+
+      <!-- Acciones -->
+      <div id="modal-actions" class="mt-6 flex flex-col gap-2.5"></div>
+    </div>
+  </div>
+
+  <!-- ======================================================
+       LÓGICA DE LA APLICACIÓN (JS PURO)
+       ====================================================== -->
+  <script>
+    /**
+     * Estructura de datos escalable.
+     * Puedes agregar más objetos al arreglo para futuras rondas.
+     */
+    const GAME_TOPICS = [
+      {
+        topic: "Operaciones formales (Desarrollo cognitivo en la adolescencia)",
+        explanation:
+          "Es el momento en el que nuestra mente da un salto gigante cuando somos jóvenes: por fin dejamos de necesitar ver o tocar las cosas para entenderlas, empezamos a pensar en ideas complejas, a imaginar '¿qué pasaría si...?' y a decidir por nosotros mismos qué está bien y qué está mal. Además, nos sale mucho mejor si el problema trata de algo que ya conocemos de nuestra vida diaria.",
+        keywords: ["Piaget", "Abstracto", "Etapa", "11 años", "Razonar"]
+      }
+    ];
+
+    // Estado actual
+    let currentTopicIndex = 0;
+    let currentScreen = 1;
+    const INITIAL_SECONDS = 180; // 03:00
+
+    // Cronómetros independientes para Etapa 1 y Etapa 2
+    const timers = {
+      1: { remaining: INITIAL_SECONDS, intervalId: null },
+      2: { remaining: INITIAL_SECONDS, intervalId: null }
+    };
+
+    // Cargar contenido del tema actual en el DOM
+    function loadTopic(index = 0) {
+      const data = GAME_TOPICS[index];
+      document.getElementById("stage1-explanation").textContent = data.explanation;
+
+      const keywordsContainer = document.getElementById("stage2-keywords");
+      keywordsContainer.innerHTML = "";
+      data.keywords.forEach((word) => {
+        const pill = document.createElement("span");
+        pill.className =
+          "inline-flex items-center px-5 py-3 rounded-2xl bg-petrol text-white font-bold text-lg sm:text-2xl shadow-md shadow-petrol/15 tracking-wide";
+        pill.textContent = word;
+        keywordsContainer.appendChild(pill);
+      });
+    }
+
+    // Navegación entre pantallas
+    function goToScreen(screenNumber, fullReset = false) {
+      if (fullReset) {
+        resetTimer(1);
+        resetTimer(2);
+      }
+
+      document.querySelectorAll(".screen").forEach((el) => el.classList.remove("active"));
+      const target = document.getElementById(`screen-${screenNumber}`);
+      if (target) target.classList.add("active");
+
+      currentScreen = screenNumber;
+      updateTopBar();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function updateTopBar() {
+      const topBar = document.getElementById("top-bar");
+      const backBtn = document.getElementById("btn-back");
+      const backLabel = document.getElementById("back-label");
+
+      if (currentScreen === 1) {
+        topBar.classList.add("hidden");
+        return;
+      }
+
+      topBar.classList.remove("hidden");
+
+      if (currentScreen === 2) {
+        backLabel.textContent = "Inicio";
+        backBtn.onclick = () => goToScreen(1);
+      } else if (currentScreen === 3) {
+        backLabel.textContent = "Reglas";
+        backBtn.onclick = () => goToScreen(2);
+      } else if (currentScreen === 4) {
+        backLabel.textContent = "Etapa 1";
+        backBtn.onclick = () => goToScreen(3);
+      }
+    }
+
+    // Formatear MM:SS
+    function formatTime(totalSeconds) {
+      const mins = Math.floor(totalSeconds / 60);
+      const secs = totalSeconds % 60;
+      return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+    }
+
+    function renderTimer(stage) {
+      const display = document.getElementById(`timer-display-${stage}`);
+      const secs = timers[stage].remaining;
+      display.textContent = formatTime(secs);
+
+      // Alerta visual en coral cuando quedan menos de 30s o llega a 00:00
+      if (secs <= 30) {
+        display.classList.remove("text-petrol", "border-petrol/15");
+        display.classList.add("text-coral", "border-coral", "bg-coral/5");
+        if (secs > 0 && timers[stage].intervalId) {
+          display.classList.add("timer-warning");
+        } else {
+          display.classList.remove("timer-warning");
+        }
+      } else {
+        display.classList.add("text-petrol", "border-petrol/15");
+        display.classList.remove("text-coral", "border-coral", "bg-coral/5", "timer-warning");
+      }
+    }
+
+    function startTimer(stage) {
+      if (timers[stage].intervalId || timers[stage].remaining <= 0) return;
+
+      timers[stage].intervalId = setInterval(() => {
+        if (timers[stage].remaining > 0) {
+          timers[stage].remaining -= 1;
+          renderTimer(stage);
+        }
+
+        // Al llegar a 00:00 NO revela el tema automáticamente
+        if (timers[stage].remaining === 0) {
+          pauseTimer(stage);
+          renderTimer(stage);
+        }
+      }, 1000);
+
+      renderTimer(stage);
+    }
+
+    function pauseTimer(stage) {
+      if (timers[stage].intervalId) {
+        clearInterval(timers[stage].intervalId);
+        timers[stage].intervalId = null;
+      }
+      renderTimer(stage);
+    }
+
+    function resetTimer(stage) {
+      pauseTimer(stage);
+      timers[stage].remaining = INITIAL_SECONDS;
+      renderTimer(stage);
+    }
+
+    // Gestión de Modales
+    function openModal({ iconHtml, iconClass, title, bodyHtml, actionsHtml }) {
+      const backdrop = document.getElementById("modal-backdrop");
+      const iconEl = document.getElementById("modal-icon");
+      iconEl.className = `w-14 h-14 mx-auto rounded-2xl flex items-center justify-center mb-4 ${iconClass}`;
+      iconEl.innerHTML = iconHtml;
+
+      document.getElementById("modal-title").textContent = title;
+      document.getElementById("modal-body").innerHTML = bodyHtml;
+      document.getElementById("modal-actions").innerHTML = actionsHtml;
+
+      backdrop.classList.add("open");
+    }
+
+    function closeModal() {
+      document.getElementById("modal-backdrop").classList.remove("open");
+    }
+
+    function handleBackdropClick(event) {
+      if (event.target.id === "modal-backdrop") {
+        closeModal();
+      }
+    }
+
+    // Cerrar modal con tecla Escape
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") closeModal();
+    });
+
+    // Modal: Revelar tema oculto (?)
+    function openRevealModal() {
+      const topic = GAME_TOPICS[currentTopicIndex].topic;
+      openModal({
+        iconClass: "bg-amberCustom-light text-amberCustom border border-amberCustom-border/40",
+        iconHtml: `<span class="text-3xl font-extrabold">?</span>`,
+        title: "Tema Oculto",
+        bodyHtml: `
+          <div class="mt-2 p-4 rounded-2xl bg-cream border border-slate-200 text-petrol font-extrabold text-lg sm:text-xl leading-snug">
+            ${topic}
+          </div>
+        `,
+        actionsHtml: `
+          <button
+            type="button"
+            onclick="closeModal()"
+            class="w-full py-3 px-5 rounded-xl bg-petrol hover:bg-petrol-light text-white font-bold transition-colors cursor-pointer"
+          >
+            Cerrar
+          </button>
+        `
+      });
+    }
+
+    // Modal: Etapa 1 - No adivinaron
+    function openStage1FailModal() {
+      pauseTimer(1);
+      openModal({
+        iconClass: "bg-coral/15 text-coral",
+        iconHtml: `
+          <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+          </svg>
+        `,
+        title: "Sin acierto en Etapa 1",
+        bodyHtml: `
+          <p class="font-bold text-coral-dark text-lg">
+            Lo siento, perdieron su nota de 10 más sus 3 pts extras
+          </p>
+        `,
+        actionsHtml: `
+          <button
+            type="button"
+            onclick="closeModal(); goToScreen(4);"
+            class="w-full py-3.5 px-5 rounded-xl bg-petrol hover:bg-petrol-light text-white font-bold transition-colors cursor-pointer"
+          >
+            Ir a Etapa 2
+          </button>
+          <button
+            type="button"
+            onclick="closeModal()"
+            class="w-full py-2.5 px-5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition-colors cursor-pointer"
+          >
+            Volver a Etapa 1
+          </button>
+        `
+      });
+    }
+
+    // Modal: Etapa 1 - ¡Adivinaron!
+    function openStage1WinModal() {
+      pauseTimer(1);
+      openModal({
+        iconClass: "bg-emeraldCustom/15 text-emeraldCustom",
+        iconHtml: `
+          <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+        `,
+        title: "¡Excelente razonamiento!",
+        bodyHtml: `
+          <p class="text-slate-600">¡Adivinaron en la primera etapa!</p>
+          <div class="mt-3 py-3 px-4 rounded-2xl bg-emeraldCustom/10 border border-emeraldCustom/25 text-emeraldCustom-dark font-extrabold text-xl">
+            10/10 + 3 puntos extras
+          </div>
+        `,
+        actionsHtml: `
+          <button
+            type="button"
+            onclick="openRevealModal()"
+            class="w-full py-3.5 px-5 rounded-xl bg-amberCustom hover:bg-amber-700 text-white font-bold transition-colors cursor-pointer"
+          >
+            Revelar tema (?)
+          </button>
+          <button
+            type="button"
+            onclick="closeModal()"
+            class="w-full py-2.5 px-5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition-colors cursor-pointer"
+          >
+            Cerrar
+          </button>
+        `
+      });
+    }
+
+    // Modal: Etapa 2 - No adivinaron
+    function openStage2FailModal() {
+      pauseTimer(2);
+      openModal({
+        iconClass: "bg-coral/15 text-coral",
+        iconHtml: `
+          <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+          </svg>
+        `,
+        title: "Fin de la Etapa 2",
+        bodyHtml: `
+          <p class="font-bold text-coral-dark text-lg">
+            Lo siento, perdieron su nota de 10
+          </p>
+          <p class="mt-3 text-xs sm:text-sm text-slate-500 bg-slate-50 border border-slate-200 rounded-xl p-3">
+            (Recoge las hojas, lee las ideas y califica antes de presionar ? para revelar el tema)
+          </p>
+        `,
+        actionsHtml: `
+          <button
+            type="button"
+            onclick="closeModal()"
+            class="w-full py-3.5 px-5 rounded-xl bg-petrol hover:bg-petrol-light text-white font-bold transition-colors cursor-pointer"
+          >
+            Entendido, volver a la pantalla
+          </button>
+        `
+      });
+    }
+
+    // Modal: Etapa 2 - ¡Adivinaron!
+    function openStage2WinModal() {
+      pauseTimer(2);
+      openModal({
+        iconClass: "bg-emeraldCustom/15 text-emeraldCustom",
+        iconHtml: `
+          <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+        `,
+        title: "¡Muy bien argumentado!",
+        bodyHtml: `
+          <p class="text-slate-600">¡Adivinaron en la segunda etapa!</p>
+          <div class="mt-3 py-3 px-4 rounded-2xl bg-emeraldCustom/10 border border-emeraldCustom/25 text-emeraldCustom-dark font-extrabold text-xl">
+            10/10
+          </div>
+        `,
+        actionsHtml: `
+          <button
+            type="button"
+            onclick="openRevealModal()"
+            class="w-full py-3.5 px-5 rounded-xl bg-amberCustom hover:bg-amber-700 text-white font-bold transition-colors cursor-pointer"
+          >
+            Revelar tema (?)
+          </button>
+          <button
+            type="button"
+            onclick="closeModal()"
+            class="w-full py-2.5 px-5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition-colors cursor-pointer"
+          >
+            Cerrar
+          </button>
+        `
+      });
+    }
+
+    // Inicialización
+    loadTopic(currentTopicIndex);
+    renderTimer(1);
+    renderTimer(2);
+  </script>
+</body>
+</html>
